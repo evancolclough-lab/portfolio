@@ -1,283 +1,403 @@
-document.addEventListener('DOMContentLoaded', () => {
-    // --- AUTO-SCANNING PORTFOLIO LOGIC ---
-    // This script scans the assets folder for images named portfolio-1, portfolio-2, etc.
-    // It checks .jpg, .png, .jpeg, and .webp extensions automatically.
-    const initPortfolioGrid = async () => {
-        const grid = document.getElementById('portfolio-grid');
-        if (!grid) return;
+'use strict';
 
-        const extensions = ['jpg', 'png', 'jpeg', 'webp'];
-        const MAX_INDEX = 50;
-        const MAX_GROUP_SIZE = 10;
-        const BATCH_SIZE = 6;
+/* Everything here is progressive enhancement: the page content, layout, reveals and
+   parallax all work without this file. It adds the portfolio, viewer, theme and menu. */
 
-        // Checks all extensions for a given base filename at once (instead of
-        // one at a time) and returns the first URL that exists, or null. Uses
-        // HEAD so we never download a full image body just to check it's there.
-        const findVariant = async (base) => {
-            const attempts = await Promise.all(
-                extensions.map(async (ext) => {
-                    const url = `assets/${base}.${ext}`;
-                    try {
-                        const response = await fetch(url, { method: 'HEAD' });
-                        return response.ok ? url : null;
-                    } catch (e) {
-                        return null;
-                    }
-                })
-            );
-            return attempts.find(Boolean) || null;
-        };
+const $ = (selector, root = document) => root.querySelector(selector);
+const $$ = (selector, root = document) => [...root.querySelectorAll(selector)];
 
-        const findGroup = async (index) => {
-            const images = [];
-            for (let sub = 1; sub <= MAX_GROUP_SIZE; sub++) {
-                const src = await findVariant(`portfolio-${index}-${sub}`);
-                if (!src) break;
-                images.push({ src, alt: `Portfolio piece ${index}, image ${sub}` });
-            }
-            return images;
-        };
+/* ---------------------------------------------------------------------------
+   Portfolio
+   1) Preferred: read portfolio.json (no failed requests, supports real alt text).
+   2) Fallback: scan assets/ for portfolio-N.ext and portfolio-N-M.ext (grouped posts),
+      so dropping a numbered file in still works if the manifest is removed.
+   --------------------------------------------------------------------------- */
+const EXTENSIONS = ['jpg', 'png', 'jpeg', 'webp'];
 
-        const probeIndex = async (index) => {
-            const single = await findVariant(`portfolio-${index}`);
-            if (single) return { type: 'image', src: single, alt: `Portfolio piece ${index}` };
-            const groupImages = await findGroup(index);
-            if (groupImages.length > 0) return { type: 'group', images: groupImages };
-            return { type: 'empty' };
-        };
+async function urlExists(url) {
+    try {
+        return (await fetch(url, { method: 'HEAD' })).ok;
+    } catch {
+        return false;
+    }
+}
 
-        // Scan in small parallel batches rather than firing all 50 possible
-        // slots (or checking one at a time). A batch resolves in roughly the
-        // time of a single lookup, and we stop at the first real gap instead
-        // of always probing the full range.
-        const detectedItems = [];
-        let consecutiveEmpty = 0;
-        scan:
-        for (let batchStart = 1; batchStart <= MAX_INDEX; batchStart += BATCH_SIZE) {
-            const indices = [];
-            for (let idx = batchStart; idx < batchStart + BATCH_SIZE && idx <= MAX_INDEX; idx++) indices.push(idx);
-            const results = await Promise.all(indices.map(probeIndex));
+async function findVariant(base) {
+    const hits = await Promise.all(EXTENSIONS.map(async (ext) => {
+        const url = `assets/${base}.${ext}`;
+        return (await urlExists(url)) ? url : null;
+    }));
+    return hits.find(Boolean) || null;
+}
 
-            for (const result of results) {
-                if (result.type === 'empty') {
-                    consecutiveEmpty++;
-                    if (consecutiveEmpty >= 2) break scan;
-                } else {
-                    consecutiveEmpty = 0;
-                    detectedItems.push(result);
-                }
+async function scanAssets() {
+    const MAX_INDEX = 60, MAX_GROUP = 10, BATCH = 6;
+
+    const probe = async (n) => {
+        const single = await findVariant(`portfolio-${n}`);
+        if (single) return { type: 'image', src: single, alt: `Portfolio piece ${n}` };
+        const images = [];
+        for (let sub = 1; sub <= MAX_GROUP; sub++) {
+            const src = await findVariant(`portfolio-${n}-${sub}`);
+            if (!src) break;
+            images.push({ src, alt: `Portfolio piece ${n}, image ${sub}` });
+        }
+        return images.length ? { type: 'group', images } : { type: 'empty' };
+    };
+
+    const items = [];
+    let emptyRun = 0;
+    for (let start = 1; start <= MAX_INDEX; start += BATCH) {
+        const indices = Array.from({ length: BATCH }, (_, i) => start + i).filter((n) => n <= MAX_INDEX);
+        const results = await Promise.all(indices.map(probe));
+        for (const result of results) {
+            if (result.type === 'empty') {
+                if (++emptyRun >= 2) return items;
+            } else {
+                emptyRun = 0;
+                items.push(result);
             }
         }
+    }
+    return items;
+}
 
-        if (detectedItems.length === 0) {
-            grid.innerHTML = '<p style="padding: 2rem; text-align: center;">Add images to assets/ named portfolio-1.jpg to see them here!</p>';
+function fromManifest(list) {
+    return list.map((entry, i) => {
+        if (Array.isArray(entry.group)) {
+            return {
+                type: 'group',
+                images: entry.group.map((img, s) => ({
+                    src: `assets/${img.src}`,
+                    alt: img.alt || `Portfolio piece ${i + 1}, image ${s + 1}`
+                }))
+            };
+        }
+        return { type: 'image', src: `assets/${entry.src}`, alt: entry.alt || `Portfolio piece ${i + 1}` };
+    });
+}
+
+async function loadPortfolio() {
+    try {
+        const response = await fetch('portfolio.json');
+        if (!response.ok) throw new Error('no manifest');
+        return fromManifest(await response.json());
+    } catch {
+        return scanAssets();
+    }
+}
+
+async function initPortfolio() {
+    const grid = $('#portfolio-grid');
+    if (!grid) return;
+
+    const items = await loadPortfolio();
+    if (!items.length) {
+        grid.textContent = 'Portfolio pieces are on their way.';
+        return;
+    }
+
+    // One flat, ordered list for the viewer, so prev/next walks the whole portfolio (grouped posts included).
+    const slides = [];
+    const pad = (n) => String(n).padStart(2, '0');
+
+    items.forEach((item, i) => {
+        const tile = document.createElement('button');
+        tile.type = 'button';
+        tile.className = 'portfolio-tile';
+        const first = item.type === 'group' ? item.images[0] : item;
+        const startSlide = slides.length;
+
+        if (item.type === 'group') {
+            item.images.forEach((img, s) => slides.push({ ...img, caption: `${pad(i + 1)} / ${pad(items.length)} · image ${s + 1} of ${item.images.length}` }));
+        } else {
+            slides.push({ src: item.src, alt: item.alt, caption: `${pad(i + 1)} / ${pad(items.length)}` });
+        }
+
+        const img = document.createElement('img');
+        // `loading` must be set BEFORE `src` on script-created images, or the download starts immediately
+        // and lazy-loading (and the hidden-tile savings) silently do nothing.
+        img.loading = 'lazy';
+        img.decoding = 'async';
+        img.width = 1080;
+        img.height = 1350;
+        img.alt = first.alt;
+        img.src = first.src;
+        tile.append(img);
+
+        const overlay = document.createElement('span');
+        overlay.className = 'tile-overlay';
+        overlay.setAttribute('aria-hidden', 'true');
+        overlay.textContent = 'View';
+        tile.append(overlay);
+
+        const num = document.createElement('span');
+        num.className = 'tile-num';
+        num.setAttribute('aria-hidden', 'true');
+        num.textContent = pad(i + 1);
+        tile.append(num);
+
+        if (item.type === 'group') {
+            const badge = document.createElement('span');
+            badge.className = 'tile-badge';
+            badge.setAttribute('aria-hidden', 'true');
+            badge.textContent = `1 / ${item.images.length}`;
+            tile.append(badge);
+        }
+
+        tile.addEventListener('click', () => openViewer(startSlide));
+        grid.append(tile);
+    });
+
+    /* "View full portfolio" — CSS hides the later tiles, this just flips the state. */
+    const viewAll = $('#portfolio-view-all');
+    if (viewAll) {
+        viewAll.hidden = grid.children.length <= 3;
+        viewAll.addEventListener('click', () => {
+            const expanded = grid.classList.toggle('is-expanded');
+            viewAll.setAttribute('aria-expanded', String(expanded));
+            viewAll.textContent = expanded ? 'Show less' : 'View full portfolio';
+            if (!expanded) grid.scrollIntoView({ block: 'start' });
+        });
+    }
+
+    /* ----- Viewer (native modal <dialog>) ----- */
+    const dialog = $('#lightbox');
+    const viewerImg = $('#lb-img');
+    const caption = $('#lb-caption');
+    let current = 0;
+
+    function show(index) {
+        current = (index + slides.length) % slides.length;
+        const slide = slides[current];
+        viewerImg.src = slide.src;
+        viewerImg.alt = slide.alt;
+        caption.textContent = slide.caption;
+    }
+
+    function openViewer(index) {
+        show(index);
+        dialog.showModal();
+    }
+
+    $('#lb-prev').addEventListener('click', () => show(current - 1));
+    $('#lb-next').addEventListener('click', () => show(current + 1));
+
+    dialog.addEventListener('keydown', (event) => {
+        if (event.key === 'ArrowLeft') show(current - 1);
+        else if (event.key === 'ArrowRight') show(current + 1);
+    });
+
+    // Light dismiss (click outside the image). Native where `closedby` exists; a small fallback elsewhere.
+    if (!('closedBy' in HTMLDialogElement.prototype)) {
+        const outside = (e, el) => {
+            const r = el.getBoundingClientRect();
+            return e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom;
+        };
+        let pressedOutside = false;
+        dialog.addEventListener('pointerdown', (e) => { pressedOutside = outside(e, dialog); });
+        dialog.addEventListener('pointerup', (e) => { if (pressedOutside && outside(e, dialog)) dialog.close(); });
+    }
+}
+
+initPortfolio();
+
+/* ---------------------------------------------------------------------------
+   Theme: system by default; the toggle pins light or dark and can return to system.
+   The pre-paint part of this lives in an inline script in <head>.
+   --------------------------------------------------------------------------- */
+(() => {
+    const meta = $('meta[name="color-scheme"]');
+    const toggle = $('#theme-toggle');
+    if (!meta || !toggle) return;
+
+    const system = matchMedia('(prefers-color-scheme: dark)');
+    const rendered = () => (meta.content === 'dark' || meta.content === 'light')
+        ? meta.content
+        : (system.matches ? 'dark' : 'light');
+
+    function sync() {
+        const mode = rendered();
+        toggle.dataset.mode = mode;
+        toggle.setAttribute('aria-label', mode === 'dark' ? 'Switch to light theme' : 'Switch to dark theme');
+    }
+
+    toggle.addEventListener('click', () => {
+        const target = rendered() === 'dark' ? 'light' : 'dark';
+        const systemMode = system.matches ? 'dark' : 'light';
+        try {
+            if (target === systemMode) localStorage.removeItem('color-scheme'); // back to "follow system"
+            else localStorage.setItem('color-scheme', target);
+        } catch { /* storage blocked: the choice just won't persist */ }
+        meta.content = target === systemMode ? 'light dark' : target;
+        sync();
+    });
+
+    system.addEventListener('change', sync);
+    addEventListener('storage', (event) => {
+        if (event.key !== 'color-scheme') return;
+        meta.content = (event.newValue === 'light' || event.newValue === 'dark') ? event.newValue : 'light dark';
+        sync();
+    });
+    sync();
+})();
+
+/* ---------------------------------------------------------------------------
+   Mobile menu (full-screen overlay) — the rest of the page is made inert while it is open.
+   --------------------------------------------------------------------------- */
+(() => {
+    const button = $('#menu-toggle');
+    const nav = $('#site-nav');
+    if (!button || !nav) return;
+
+    const desktop = matchMedia('(min-width: 56.01rem)');
+    const background = () => $$('main, .site-footer, .skip-link');
+
+    function setOpen(open, { restoreFocus = false } = {}) {
+        nav.classList.toggle('is-open', open);
+        button.setAttribute('aria-expanded', String(open));
+        button.textContent = open ? 'Close' : 'Menu';
+        background().forEach((el) => { el.inert = open; });
+        if (open) $('a', nav).focus();
+        else if (restoreFocus) button.focus();
+    }
+
+    button.addEventListener('click', () => setOpen(button.getAttribute('aria-expanded') !== 'true'));
+    nav.addEventListener('click', (event) => { if (event.target.closest('a')) setOpen(false); });
+    document.addEventListener('keydown', (event) => {
+        if (event.key === 'Escape' && nav.classList.contains('is-open')) setOpen(false, { restoreFocus: true });
+    });
+    desktop.addEventListener('change', (event) => { if (event.matches) setOpen(false); });
+})();
+
+/* ---------------------------------------------------------------------------
+   Scrollspy: marks the current section in the nav (and the compact mobile label).
+   --------------------------------------------------------------------------- */
+(() => {
+    const links = $$('.site-nav a');
+    const label = $('#current-section');
+    const byId = new Map(links.map((a) => [a.getAttribute('href').slice(1), a]));
+    const sections = [...byId.keys()].map((id) => document.getElementById(id)).filter(Boolean);
+    if (!sections.length) return;
+
+    let activeId = null;
+    const spy = new IntersectionObserver((entries) => {
+        entries.forEach((entry) => {
+            if (entry.isIntersecting) activeId = entry.target.id;
+            else if (activeId === entry.target.id) activeId = null;
+        });
+        links.forEach((a) => {
+            if (byId.get(activeId) === a) a.setAttribute('aria-current', 'location');
+            else a.removeAttribute('aria-current');
+        });
+        if (label) label.textContent = activeId ? byId.get(activeId).textContent : '';
+    }, { rootMargin: '-45% 0px -50% 0px' });
+
+    sections.forEach((section) => spy.observe(section));
+})();
+
+/* ---------------------------------------------------------------------------
+   Contact form. Posts straight to the Google Form behind it, so replies land in its Sheet.
+   Google's endpoint can't be read cross-origin (no-cors), so success means "the request went out"; the
+   checks below mirror the Form's own rules so a rejection is unlikely.
+   Without JavaScript the <form> still posts to Google in a new tab.
+   --------------------------------------------------------------------------- */
+(() => {
+    const form = $('#contact-form');
+    if (!form) return;
+    const button = $('button[type="submit"]', form);
+    const status = $('#form-status');
+    const success = $('#form-success');
+    const trap = $('input[name="website"]', form);
+    const buttonLabel = button.firstChild.textContent;
+
+    // ---- Validation feedback: aria-invalid follows the visual :user-invalid state (never before interaction) ----
+    const linkError = (el, shown) => {
+        const errorId = el.dataset.error;
+        if (!errorId) return;
+        const ids = (el.getAttribute('aria-describedby') || '').split(/\s+/).filter((id) => id && id !== errorId);
+        if (shown) ids.push(errorId);
+        if (ids.length) el.setAttribute('aria-describedby', ids.join(' '));
+        else el.removeAttribute('aria-describedby');
+    };
+
+    const announcer = document.createElement('div');
+    announcer.setAttribute('aria-live', 'polite');
+    announcer.className = 'visually-hidden';
+    document.body.append(announcer);
+    let announceTimer;
+    const announceError = (el) => {
+        const error = document.getElementById(el.dataset.error);
+        if (!error) return;
+        const label = el.labels?.[0]?.firstChild?.textContent.trim();
+        clearTimeout(announceTimer);
+        announcer.textContent = '';
+        // Wait until the screen reader has finished announcing the field that receives focus next.
+        announceTimer = setTimeout(() => { announcer.textContent = `${label}: ${error.textContent}`; }, 500);
+    };
+
+    const announced = new WeakSet();
+    const syncAria = (el, announce = false) => {
+        if (!el.matches?.('input')) return;
+        if (el.matches(':user-invalid')) {
+            if (announce && !announced.has(el)) { announceError(el); announced.add(el); }
+            el.setAttribute('aria-invalid', 'true');
+            linkError(el, true);
+        } else {
+            el.setAttribute('aria-invalid', 'false');
+            linkError(el, false);
+            announced.delete(el);
+        }
+    };
+
+    $$('input', form).forEach((el) => syncAria(el));
+    form.addEventListener('blur', (e) => syncAria(e.target, true), true);
+    form.addEventListener('input', (e) => syncAria(e.target));
+    form.addEventListener('invalid', (e) => syncAria(e.target), true);
+
+    // ---- Submit ----
+    const setStatus = (html) => { status.innerHTML = html; };
+
+    form.addEventListener('submit', async (event) => {
+        // Native validation already ran (and focused the first invalid field) if we got here.
+        if (trap.value) {            // a bot filled the trap: pretend it worked, send nothing
+            event.preventDefault();
+            form.hidden = true; success.hidden = false; success.focus();
             return;
         }
+        event.preventDefault();
 
-        // Flatten into a single ordered list of slides for the lightbox, so
-        // arrow keys/buttons browse the entire portfolio continuously, even
-        // across grouped multi-image posts.
-        const VISIBLE_COUNT = 3;
-        const lightboxSlides = [];
-        const extraTiles = [];
-        grid.innerHTML = '';
-
-        detectedItems.forEach((item, i) => {
-            const tile = document.createElement('button');
-            tile.type = 'button';
-            tile.className = 'portfolio-tile';
-            if (i >= VISIBLE_COUNT) {
-                tile.classList.add('portfolio-tile-hidden');
-                extraTiles.push(tile);
-            }
-
-            const startSlide = lightboxSlides.length;
-
-            if (item.type === 'group') {
-                item.images.forEach((img, subIdx) => {
-                    lightboxSlides.push({ src: img.src, alt: img.alt, groupIndex: subIdx + 1, groupTotal: item.images.length });
-                });
-                tile.innerHTML = `
-                    <img src="${item.images[0].src}" alt="${item.images[0].alt}" loading="lazy">
-                    <span class="portfolio-tile-badge">1 / ${item.images.length}</span>
-                `;
-            } else {
-                lightboxSlides.push({ src: item.src, alt: item.alt });
-                tile.innerHTML = `<img src="${item.src}" alt="${item.alt}" loading="lazy">`;
-            }
-
-            tile.addEventListener('click', () => openLightbox(startSlide));
-            grid.appendChild(tile);
-        });
-
-        const viewAllBtn = document.getElementById('portfolio-view-all');
-        if (viewAllBtn) {
-            if (extraTiles.length > 0) {
-                viewAllBtn.hidden = false;
-                let expanded = false;
-                viewAllBtn.addEventListener('click', () => {
-                    expanded = !expanded;
-                    extraTiles.forEach(tile => tile.classList.toggle('portfolio-tile-hidden', !expanded));
-                    viewAllBtn.textContent = expanded ? 'Show Less' : 'View Full Portfolio';
-                    if (!expanded) grid.scrollIntoView({ behavior: 'smooth', block: 'start' });
-                });
-            } else {
-                viewAllBtn.hidden = true;
-            }
+        const body = new URLSearchParams();
+        for (const [name, value] of new FormData(form)) {
+            if (name.startsWith('entry.')) body.append(name, String(value).trim());
         }
 
-        // --- LIGHTBOX LOGIC ---
-        const lightbox = document.getElementById('lightbox');
-        const lightboxImg = document.getElementById('lightbox-img');
-        const lightboxClose = document.getElementById('lightbox-close');
-        const lightboxPrev = document.getElementById('lightbox-prev');
-        const lightboxNext = document.getElementById('lightbox-next');
-        const lightboxCaption = document.getElementById('lightbox-caption');
+        setStatus('');
+        button.disabled = true;      // only after a valid submit, to stop double-posts
+        button.firstChild.textContent = 'Sending\u2026 ';
 
-        let currentSlide = 0;
-
-        function renderSlide(idx) {
-            if (idx < 0) idx = lightboxSlides.length - 1;
-            else if (idx >= lightboxSlides.length) idx = 0;
-            currentSlide = idx;
-
-            const slide = lightboxSlides[currentSlide];
-            lightboxImg.src = slide.src;
-            lightboxImg.alt = slide.alt;
-
-            let caption = `${currentSlide + 1} / ${lightboxSlides.length}`;
-            if (slide.groupTotal) caption += ` · image ${slide.groupIndex} of ${slide.groupTotal}`;
-            lightboxCaption.textContent = caption;
-        }
-
-        function openLightbox(idx) {
-            renderSlide(idx);
-            lightbox.classList.add('active');
-            document.body.style.overflow = 'hidden'; // Stop scrolling
-        }
-
-        function closeLightbox() {
-            lightbox.classList.remove('active');
-            document.body.style.overflow = ''; // Resume scrolling
-        }
-
-        if (lightboxClose) lightboxClose.addEventListener('click', closeLightbox);
-        if (lightboxPrev) lightboxPrev.addEventListener('click', () => renderSlide(currentSlide - 1));
-        if (lightboxNext) lightboxNext.addEventListener('click', () => renderSlide(currentSlide + 1));
-
-        if (lightbox) {
-            lightbox.addEventListener('click', (e) => {
-                if (e.target === lightbox || e.target === lightboxImg) closeLightbox();
+        const controller = new AbortController();
+        const timeout = setTimeout(() => controller.abort(), 15000);
+        try {
+            await fetch(form.action, {
+                method: 'POST',
+                mode: 'no-cors',
+                credentials: 'omit',
+                referrerPolicy: 'no-referrer',
+                body,
+                signal: controller.signal,
             });
+            form.hidden = true;
+            success.hidden = false;
+            success.focus();
+            form.reset();
+        } catch {
+            setStatus('That didn\u2019t go through. Check your connection and try again, or '
+                + '<a href="https://www.linkedin.com/in/evan-colclough-8052a717b/" target="_blank" rel="noopener noreferrer">message me on LinkedIn</a>.');
+            button.disabled = false;
+            button.firstChild.textContent = buttonLabel;
+        } finally {
+            clearTimeout(timeout);
         }
-
-        // Keyboard support
-        document.addEventListener('keydown', (e) => {
-            if (!lightbox.classList.contains('active')) return;
-            if (e.key === 'Escape') closeLightbox();
-            else if (e.key === 'ArrowLeft') renderSlide(currentSlide - 1);
-            else if (e.key === 'ArrowRight') renderSlide(currentSlide + 1);
-        });
-    };
-
-    initPortfolioGrid();
-
-    // Dark Mode Toggle
-    const themeToggle = document.getElementById('theme-toggle');
-    const htmlElement = document.documentElement;
-
-    // Check for saved theme preference or system preference
-    const savedTheme = localStorage.getItem('theme');
-    const systemTheme = window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
-    const currentTheme = savedTheme || systemTheme;
-
-    // Apply initial theme
-    htmlElement.setAttribute('data-theme', currentTheme);
-
-    themeToggle.addEventListener('click', () => {
-        const newTheme = htmlElement.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
-        htmlElement.setAttribute('data-theme', newTheme);
-        localStorage.setItem('theme', newTheme);
     });
-
-    // Intersection Observer for Scroll Reveals
-    const revealOptions = {
-        threshold: 0.1,
-        rootMargin: '0px 0px -50px 0px'
-    };
-
-    const revealObserver = new IntersectionObserver((entries, observer) => {
-        entries.forEach(entry => {
-            if (entry.isIntersecting) {
-                entry.target.classList.add('active');
-                observer.unobserve(entry.target); // Trigger only once
-            }
-        });
-    }, revealOptions);
-
-    const revealElements = document.querySelectorAll('.reveal');
-    revealElements.forEach(el => revealObserver.observe(el));
-
-    // Smooth-scroll to in-page sections without adding #hash to the URL bar
-    document.querySelectorAll('a[href^="#"]').forEach(link => {
-        link.addEventListener('click', (e) => {
-            const target = document.querySelector(link.getAttribute('href'));
-            if (!target) return;
-            e.preventDefault();
-            target.scrollIntoView({ behavior: 'smooth', block: 'start' });
-        });
-    });
-
-    // Nav Scrollspy
-    const navLinks = document.querySelectorAll('.nav-links a');
-    const sections = document.querySelectorAll('section[id]');
-    const navCurrentSection = document.getElementById('nav-current-section');
-    const sectionLabels = {
-        experience: 'Experience',
-        education: 'Education',
-        skills: 'Skills',
-        portfolio: 'Portfolio',
-        contact: 'Contact'
-    };
-
-    if (navLinks.length && sections.length) {
-        let activeId = null;
-
-        const spyObserver = new IntersectionObserver((entries) => {
-            entries.forEach(entry => {
-                const id = entry.target.getAttribute('id');
-                if (entry.isIntersecting) {
-                    activeId = id;
-                } else if (activeId === id) {
-                    activeId = null;
-                }
-            });
-
-            navLinks.forEach(link => {
-                link.classList.toggle('active', link.getAttribute('href') === `#${activeId}`);
-            });
-            if (navCurrentSection) {
-                navCurrentSection.textContent = sectionLabels[activeId] || '';
-                navCurrentSection.classList.toggle('visible', Boolean(sectionLabels[activeId]));
-            }
-        }, { rootMargin: '-45% 0px -45% 0px' });
-
-        sections.forEach(section => spyObserver.observe(section));
-    }
-
-    // Hero Image Tilt (desktop only)
-    const tiltFrame = document.getElementById('tilt-frame');
-    if (tiltFrame && window.matchMedia('(hover: hover) and (pointer: fine)').matches) {
-        const strength = 8;
-        tiltFrame.addEventListener('mousemove', (e) => {
-            const rect = tiltFrame.getBoundingClientRect();
-            const x = (e.clientX - rect.left) / rect.width - 0.5;
-            const y = (e.clientY - rect.top) / rect.height - 0.5;
-            tiltFrame.style.transform = `rotateY(${x * strength}deg) rotateX(${-y * strength}deg)`;
-        });
-        tiltFrame.addEventListener('mouseleave', () => {
-            tiltFrame.style.transform = 'rotateY(0deg) rotateX(0deg)';
-        });
-    }
-});
+})();

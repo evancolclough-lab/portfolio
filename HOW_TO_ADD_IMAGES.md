@@ -1,17 +1,42 @@
-# 📸 How to Add Images to Your Portfolio
+# Adding portfolio pieces
 
-Your portfolio is now set to **Auto-Scan**. You don't need to open any code files to add new work!
+The Work section is built from `portfolio.json`.
 
-## 🚀 Two Steps to Add Work
-1. **Prepare your image**: Save your graphic as a `.jpg`, `.png`, or `.webp`.
-2. **Name it correctly**: Use the pattern `portfolio-N` (e.g., `portfolio-1.jpg`, `portfolio-2.png`, etc.).
-3. **Drop it in**: Copy the file into the `assets/` folder.
+1. Export the piece as a **1080 x 1350 JPG** (about 300-450 KB) and drop it in `assets/`, named `portfolio-27.jpg` (next number up).
+2. Add one line to `portfolio.json` (this is also where you write real alt text for screen readers):
 
-## 💡 Important Tips
-* **No Gaps**: The website scans in order (1, 2, 3...). If you skip a number (e.g., you have 1 and 3 but no 2), the website might stop scanning at 1. 
-* **Supported Formats**: Works with `.jpg`, `.png`, `.jpeg`, and `.webp`.
-* **Ordering**: If you want to change the order, just rename the files (e.g., rename `portfolio-5` to `portfolio-1` to move it to the front).
-* **Limit**: The scanner is currently set to check for up to 50 images.
+   ```json
+   { "src": "portfolio-27.jpg", "alt": "Describe the graphic in a sentence" }
+   ```
+
+3. For a post made of several images (like the two-image post at #8), use a group:
+
+   ```json
+   { "group": [
+       { "src": "portfolio-28-1.jpg", "alt": "Photo from the event" },
+       { "src": "portfolio-28-2.jpg", "alt": "Quote graphic" }
+   ] }
+   ```
+
+Order in the file is the order on the site.
+
+**Prefer the old drop-in-a-file way?** Delete `portfolio.json` and the site goes back to
+scanning `assets/` for `portfolio-N.ext` / `portfolio-N-M.ext` automatically. It works, but
+it makes about 150 probe requests (and red 404 lines in the browser console) on every visit,
+which is why the manifest is the default.
+
+Keep images modest: the grid shows them about 480px wide, so huge originals only slow the page down.
 
 ---
-*Created by Antigravity AI*
+
+# The contact form
+
+The form on the site posts to your Google Form, so every message appears in the Form's **Responses** tab
+(link it to a Google Sheet there, and turn on "Get email notifications for new responses").
+
+Each box on the site is tied to one Google question by its ID (`name="entry.NNN"` in `index.html`).
+**If you add, delete or recreate a question in Google Forms, the site's form must be updated to match** (re-send me the form link and I'll do it).
+Keep any question that is *required* in Google as `required` on the site too, or those messages will be silently rejected.
+
+The site can't see whether Google accepted a message (browsers block that), so after any change to the form
+send yourself one test message and confirm it shows up in Responses.

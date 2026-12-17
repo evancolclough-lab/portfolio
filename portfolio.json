@@ -1,0 +1,114 @@
+[
+  {
+    "src": "portfolio-1.jpg",
+    "alt": "Portfolio piece 1"
+  },
+  {
+    "src": "portfolio-2.jpg",
+    "alt": "Portfolio piece 2"
+  },
+  {
+    "src": "portfolio-3.jpg",
+    "alt": "Portfolio piece 3"
+  },
+  {
+    "src": "portfolio-4.jpg",
+    "alt": "Portfolio piece 4"
+  },
+  {
+    "src": "portfolio-5.jpg",
+    "alt": "Portfolio piece 5"
+  },
+  {
+    "src": "portfolio-6.jpg",
+    "alt": "Portfolio piece 6"
+  },
+  {
+    "src": "portfolio-7.jpg",
+    "alt": "Portfolio piece 7"
+  },
+  {
+    "group": [
+      {
+        "src": "portfolio-8-1.jpg",
+        "alt": "Portfolio piece 8, image 1 of 2"
+      },
+      {
+        "src": "portfolio-8-2.jpg",
+        "alt": "Portfolio piece 8, image 2 of 2"
+      }
+    ]
+  },
+  {
+    "src": "portfolio-9.jpg",
+    "alt": "Portfolio piece 9"
+  },
+  {
+    "src": "portfolio-10.jpg",
+    "alt": "Portfolio piece 10"
+  },
+  {
+    "src": "portfolio-11.jpg",
+    "alt": "Portfolio piece 11"
+  },
+  {
+    "src": "portfolio-12.jpg",
+    "alt": "Portfolio piece 12"
+  },
+  {
+    "src": "portfolio-13.jpg",
+    "alt": "Portfolio piece 13"
+  },
+  {
+    "src": "portfolio-14.jpg",
+    "alt": "Portfolio piece 14"
+  },
+  {
+    "src": "portfolio-15.jpg",
+    "alt": "Portfolio piece 15"
+  },
+  {
+    "src": "portfolio-16.jpg",
+    "alt": "Portfolio piece 16"
+  },
+  {
+    "src": "portfolio-17.jpg",
+    "alt": "Portfolio piece 17"
+  },
+  {
+    "src": "portfolio-18.jpg",
+    "alt": "Portfolio piece 18"
+  },
+  {
+    "src": "portfolio-19.jpg",
+    "alt": "Portfolio piece 19"
+  },
+  {
+    "src": "portfolio-20.jpg",
+    "alt": "Portfolio piece 20"
+  },
+  {
+    "src": "portfolio-21.jpg",
+    "alt": "Portfolio piece 21"
+  },
+  {
+    "src": "portfolio-22.jpg",
+    "alt": "Portfolio piece 22"
+  },
+  {
+    "src": "portfolio-23.jpg",
+    "alt": "Portfolio piece 23"
+  },
+  {
+    "src": "portfolio-24.jpg",
+    "alt": "Portfolio piece 24"
+  },
+  {
+    "src": "portfolio-25.jpg",
+    "alt": "Portfolio piece 25"
+  },
+  {
+    "src": "portfolio-26.jpg",
+    "alt": "Portfolio piece 26"
+  }
+]

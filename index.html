@@ -9,13 +9,19 @@
         content="Evan Colclough is a Digital Media Officer in the Office of the Premier of Nova Scotia, specializing in political communications, graphic design, and digital strategy.">
     <meta name="robots" content="index, follow">
     <link rel="canonical" href="https://evancolclough.ca/">
-    <link rel="icon" type="image/svg+xml" href="assets/favicon.svg">
-    <link rel="stylesheet" href="style.css">
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
 
-    <!-- Open Graph / Facebook / LinkedIn -->
+    <meta name="color-scheme" content="light dark">
+    <meta name="theme-color" content="#1f55e0">
+    <!-- Applies a saved light/dark override before first paint (prevents a theme flash). Kept tiny on purpose. -->
+    <script>try{var t=localStorage.getItem('color-scheme');if(t==='light'||t==='dark')document.querySelector('meta[name="color-scheme"]').content=t}catch(e){}</script>
+
+    <link rel="icon" type="image/svg+xml" href="assets/favicon.svg">
+    <link rel="preload" href="assets/fonts/montserrat-var.woff2" as="font" type="font/woff2" crossorigin>
+    <link rel="preload" href="assets/fonts/baskerville-400.woff2" as="font" type="font/woff2" crossorigin>
+    <link rel="stylesheet" href="style.css">
+    <script src="script.js" defer></script>
+
+    <!-- Open Graph / LinkedIn -->
     <meta property="og:type" content="profile">
     <meta property="og:url" content="https://evancolclough.ca/">
     <meta property="og:site_name" content="Evan Colclough">
@@ -32,7 +38,7 @@
     <meta name="twitter:image" content="https://evancolclough.ca/assets/profile.jpg">
 
     <meta http-equiv="Content-Security-Policy"
-        content="default-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; script-src 'self' 'unsafe-inline'; img-src 'self' data:;">
+        content="default-src 'self'; script-src 'self' 'sha256-jTTIEtTbM5DOKgvbjnBZgppXxiIjRdTmpvm/fVvEYwo='; style-src 'self'; img-src 'self' data:; font-src 'self'; connect-src 'self' https://docs.google.com; object-src 'none'; base-uri 'self'; form-action https://docs.google.com">
     <meta name="referrer" content="no-referrer-when-downgrade">
 
     <script type="application/ld+json">
@@ -59,377 +65,356 @@
 </head>
 
 <body>
-    <div class="bg-scene" aria-hidden="true">
-        <div class="orb orb-1"></div>
-        <div class="orb orb-2"></div>
-        <div class="orb orb-3"></div>
-        <div class="grain"></div>
-    </div>
+    <!-- Duotone filter: maps the headshot's light-to-dark range onto navy-to-white, then the hero multiplies it over the blue field. -->
+    <svg class="svg-defs" width="0" height="0" aria-hidden="true" focusable="false">
+        <filter id="duotone" color-interpolation-filters="sRGB">
+            <feColorMatrix type="saturate" values="0" />
+            <feComponentTransfer>
+                <feFuncR type="gamma" amplitude="1.06" exponent="1.15" offset="0" />
+                <feFuncG type="gamma" amplitude="1.06" exponent="1.15" offset="0" />
+                <feFuncB type="gamma" amplitude="1.06" exponent="1.15" offset="0" />
+            </feComponentTransfer>
+            <feComponentTransfer>
+                <feFuncR type="table" tableValues="0.12 1" />
+                <feFuncG type="table" tableValues="0.24 1" />
+                <feFuncB type="table" tableValues="0.55 1" />
+            </feComponentTransfer>
+        </filter>
+    </svg>
 
-    <nav class="glass-nav">
-        <div class="nav-inner">
-            <a href="#top" class="nav-logo">EC</a>
-            <div class="nav-links">
-                <a href="#experience">Experience</a>
-                <a href="#education">Education</a>
-                <a href="#skills">Skills</a>
-                <a href="#portfolio">Portfolio</a>
-                <a href="#contact">Contact</a>
-            </div>
-            <span class="nav-current-section" id="nav-current-section" aria-hidden="true"></span>
-            <button class="theme-toggle" id="theme-toggle" aria-label="Toggle dark mode">
-                <svg class="moon-icon" viewBox="0 0 24 24">
-                    <path d="M21 12.75a9.75 9.75 0 11-11.25-11.25 7.5 7.5 0 0011.25 11.25z" />
+    <a class="skip-link" href="#main">Skip to content</a>
+
+    <header class="site-header">
+        <a class="logo" href="#top">evan colclough</a>
+
+        <nav class="site-nav" id="site-nav" aria-label="Primary">
+            <ul>
+                <li><a href="#about">About</a></li>
+                <li><a href="#portfolio">Work</a></li>
+                <li><a href="#experience">Experience</a></li>
+                <li><a href="#education">Education</a></li>
+                <li><a href="#skills">Skills</a></li>
+                <li><a href="#contact">Contact</a></li>
+            </ul>
+        </nav>
+
+        <span class="current-section" id="current-section" aria-hidden="true"></span>
+
+        <div class="header-tools">
+            <button class="icon-btn" id="theme-toggle" type="button" aria-label="Switch to dark theme">
+                <svg class="icon-moon" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">
+                    <path fill="currentColor" d="M21 12.75a9.75 9.75 0 11-11.25-11.25 7.5 7.5 0 0011.25 11.25z" />
                 </svg>
-                <svg class="sun-icon" viewBox="0 0 24 24">
-                    <path
-                        d="M12 2.25a.75.75 0 01.75.75v2.25a.75.75 0 01-1.5 0V3a.75.75 0 01.75-.75zM7.5 12a4.5 4.5 0 119 0 4.5 4.5 0 01-9 0zM18.894 5.106a.75.75 0 011.06 0l1.591 1.591a.75.75 0 11-1.06 1.06l-1.591-1.591a.75.75 0 010-1.06zm-13.788 0a.75.75 0 010 1.06l-1.591 1.591a.75.75 0 01-1.06-1.06l1.591-1.591a.75.75 0 011.06 0zM12 18.75a.75.75 0 01.75.75V21a.75.75 0 01-1.5 0v-1.5a.75.75 0 01.75-.75zm6.894 1.106a.75.75 0 011.06-1.06l1.591 1.591a.75.75 0 11-1.06 1.06l-1.591-1.591zm-13.788 0a.75.75 0 01-1.06-1.06l1.591-1.591a.75.75 0 111.06 1.06l-1.591 1.591zM18.75 12a.75.75 0 01.75-.75h2.25a.75.75 0 010 1.5h-2.25a.75.75 0 01-.75-.75zM2.25 12a.75.75 0 01.75-.75h2.25a.75.75 0 010 1.5H3a.75.75 0 01-.75-.75z" />
+                <svg class="icon-sun" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">
+                    <circle cx="12" cy="12" r="4.5" fill="currentColor" />
+                    <path stroke="currentColor" stroke-width="2" stroke-linecap="round"
+                        d="M12 2.5v2.5M12 19v2.5M2.5 12H5M19 12h2.5M5.3 5.3l1.8 1.8M16.9 16.9l1.8 1.8M5.3 18.7l1.8-1.8M16.9 7.1l1.8-1.8" />
                 </svg>
             </button>
-        </div>
-    </nav>
-
-    <header class="hero reveal" id="top">
-        <div class="container hero-content">
-            <div class="hero-text">
-                <span class="eyebrow">Halifax, Nova Scotia</span>
-                <h1>Hello, I'm <span class="highlight">Evan Colclough</span>.</h1>
-                <p class="subtitle">Digital Media &middot; Politics &middot; Strategy</p>
-                <p class="bio">Dalhousie University graduate with First Class Honours in Political Science and a digital media professional specializing in graphic design and strategic digital content. Currently a Digital Media Officer in the Office of the Premier of Nova Scotia, with experience on both provincial and federal political campaigns. Passionate about politics, communications, and engaging and informing audiences.</p>
-            </div>
-            <div class="hero-image">
-                <div class="image-glass-frame" id="tilt-frame">
-                    <img src="assets/profile.jpg" alt="Evan Colclough Headshot">
-                </div>
-            </div>
-        </div>
-        <div class="scroll-cue">
-            <span>Scroll</span>
-            <span class="chevron"></span>
+            <a class="icon-btn" href="https://www.linkedin.com/in/evan-colclough-8052a717b/" target="_blank"
+                rel="noopener noreferrer" aria-label="Evan on LinkedIn (opens in a new tab)">
+                <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">
+                    <path fill="currentColor"
+                        d="M19 0h-14c-2.761 0-5 2.239-5 5v14c0 2.761 2.239 5 5 5h14c2.762 0 5-2.239 5-5v-14c0-2.761-2.238-5-5-5zm-11 19h-3v-11h3v11zm-1.5-12.268c-.966 0-1.75-.79-1.75-1.764s.784-1.764 1.75-1.764 1.75.79 1.75 1.764-.783 1.764-1.75 1.764zm13.5 12.268h-3v-5.604c0-3.368-4-3.113-4 0v5.604h-3v-11h3v1.765c1.396-2.586 7-2.777 7 2.476v6.759z" />
+                </svg>
+            </a>
+            <button class="menu-toggle" id="menu-toggle" type="button" aria-expanded="false"
+                aria-controls="site-nav">Menu</button>
         </div>
     </header>
 
-    <section id="experience" class="section reveal">
-        <div class="container">
-            <div class="section-header">
-                <h2 class="section-title">Experience</h2>
+    <main id="main">
+
+        <!-- ============ HERO ============ -->
+        <section class="hero tone-blue" id="top" aria-labelledby="hero-title">
+            <div class="hero-portrait">
+                <img src="assets/profile.jpg" alt="Evan Colclough" width="819" height="1024" fetchpriority="high">
             </div>
-            <div class="timeline">
-                <div class="timeline-item glass-card">
-                    <div class="timeline-date">Mar 2025 - Present</div>
-                    <div class="timeline-content">
-                        <h3>Digital Media Officer</h3>
-                        <div class="company">Office of the Premier of Nova Scotia</div>
-                        <div class="location">Halifax, Nova Scotia, Canada</div>
-
-                    </div>
-                </div>
-                <div class="timeline-item glass-card">
-                    <div class="timeline-date">May 2023 - Mar 2025</div>
-                    <div class="timeline-content">
-                        <h3>Communications and Research Officer</h3>
-                        <div class="company">Nova Scotia Progressive Conservative Caucus Office</div>
-                        <div class="location">Halifax, Nova Scotia, Canada</div>
-
-                    </div>
-                </div>
-                <div class="timeline-item glass-card">
-                    <div class="timeline-date">Jul 2022 - Sep 2022</div>
-                    <div class="timeline-content">
-                        <h3>Campaign Assistant</h3>
-                        <div class="company">2021 Leadership Campaign</div>
-
-                    </div>
-                </div>
-                <div class="timeline-item glass-card">
-                    <div class="timeline-date">Apr 2022 - Jun 2022</div>
-                    <div class="timeline-content">
-                        <h3>Call Centre Supervisor</h3>
-                        <div class="company">Campaign Research</div>
-                        <p class="details">Internal Communications</p>
-                    </div>
-                </div>
-                <div class="timeline-item glass-card">
-                    <div class="timeline-date">Apr 2021 - Mar 2022</div>
-                    <div class="timeline-content">
-                        <h3>Customer Resolution Specialist (Social Media)</h3>
-                        <div class="company">Switch Health</div>
-                        <p class="details">Social Media and Internal Communications</p>
-                    </div>
-                </div>
+            <div class="hero-copy">
+                <p class="eyebrow">Halifax, Nova Scotia</p>
+                <h1 id="hero-title">Digital Media, Politics &amp; Strategy</h1>
+                <p class="hero-sub">The work <em>of</em> Evan Colclough</p>
+                <a class="btn" href="#portfolio">View my work</a>
             </div>
-        </div>
-    </section>
+            <a class="scroll-cue" href="#about" aria-label="Scroll to About">
+                <svg viewBox="0 0 24 24" width="28" height="28" aria-hidden="true">
+                    <path fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"
+                        stroke-linejoin="round" d="M5 8l7 7 7-7M5 13l7 7 7-7" />
+                </svg>
+            </a>
+        </section>
 
-    <section id="education" class="section reveal">
-        <div class="container">
-            <div class="section-header">
-                <h2 class="section-title">Education</h2>
+        <!-- ============ ABOUT ============ -->
+        <section class="panel tone-paper" id="about" aria-labelledby="about-title">
+            <div class="inner about-grid reveal">
+                <h2 class="eyebrow" id="about-title">About</h2>
+                <p class="about-text">Dalhousie University graduate with First Class Honours in Political Science and a digital media professional specializing in graphic design and strategic digital content. Currently a Digital Media Officer in the Office of the Premier of Nova Scotia, with experience on both provincial and federal political campaigns. Passionate about politics, communications, and engaging and informing audiences.</p>
             </div>
-            <div class="education-card glass-card">
-                <div class="education-main">
-                    <div class="education-logo">
-                        <img src="assets/dal-logo.png" alt="Dalhousie University" onerror="this.style.display='none'">
-                        <!-- Assuming logo might not exist yet, preventing broken image icon -->
-                    </div>
-                    <div class="education-content">
-                        <h3>Dalhousie University</h3>
+        </section>
+
+        <!-- ============ WORK ============ -->
+        <section class="panel panel--bleed tone-ink" id="portfolio" aria-labelledby="work-title">
+            <div class="inner panel-head reveal">
+                <h2 id="work-title">Recent Creative Work</h2>
+            </div>
+            <div class="portfolio-grid" id="portfolio-grid">
+                <!-- Tiles are built from portfolio.json (or by scanning assets/) in script.js -->
+            </div>
+            <div class="work-foot">
+                <button type="button" class="btn" id="portfolio-view-all" aria-expanded="false" hidden>View full portfolio</button>
+            </div>
+        </section>
+
+        <!-- ============ EXPERIENCE ============ -->
+        <section class="panel tone-paper" id="experience" aria-labelledby="exp-title">
+            <div class="inner">
+                <div class="panel-head reveal">
+                    <h2 id="exp-title">Experience</h2>
+                </div>
+                <ol class="roles">
+                    <li class="role reveal">
+                        <p class="role-date">Mar 2025 &ndash; Present</p>
+                        <div>
+                            <h3>Digital Media Officer</h3>
+                            <p class="role-org">Office of the Premier of Nova Scotia</p>
+                        </div>
+                        <p class="role-place">Halifax, Nova Scotia, Canada</p>
+                    </li>
+                    <li class="role reveal">
+                        <p class="role-date">May 2023 &ndash; Mar 2025</p>
+                        <div>
+                            <h3>Communications and Research Officer</h3>
+                            <p class="role-org">Nova Scotia Progressive Conservative Caucus Office</p>
+                        </div>
+                        <p class="role-place">Halifax, Nova Scotia, Canada</p>
+                    </li>
+                    <li class="role reveal">
+                        <p class="role-date">Jul 2022 &ndash; Sep 2022</p>
+                        <div>
+                            <h3>Campaign Assistant</h3>
+                            <p class="role-org">2021 Leadership Campaign</p>
+                        </div>
+                        <p class="role-place"></p>
+                    </li>
+                    <li class="role reveal">
+                        <p class="role-date">Apr 2022 &ndash; Jun 2022</p>
+                        <div>
+                            <h3>Call Centre Supervisor</h3>
+                            <p class="role-org">Campaign Research</p>
+                            <p class="role-detail">Internal Communications</p>
+                        </div>
+                        <p class="role-place"></p>
+                    </li>
+                    <li class="role reveal">
+                        <p class="role-date">Apr 2021 &ndash; Mar 2022</p>
+                        <div>
+                            <h3>Customer Resolution Specialist (Social Media)</h3>
+                            <p class="role-org">Switch Health</p>
+                            <p class="role-detail">Social Media and Internal Communications</p>
+                        </div>
+                        <p class="role-place"></p>
+                    </li>
+                </ol>
+            </div>
+        </section>
+
+        <!-- ============ EDUCATION ============ -->
+        <section class="panel tone-blue" id="education" aria-labelledby="edu-title">
+            <div class="inner">
+                <div class="panel-head reveal">
+                    <h2 id="edu-title">Education</h2>
+                </div>
+                <div class="edu-grid">
+                    <div class="reveal">
+                        <h3 class="school">Dalhousie University</h3>
                         <p class="degree">Honours Bachelor of Arts in Political Science, Minor in History</p>
-                        <p class="date">2021 - Jun 2025</p>
-                        <p class="details">Graduated with First Class Honours</p>
+                        <p class="edu-meta">2021 &ndash; Jun 2025 &middot; Graduated with First Class Honours</p>
                     </div>
-                </div>
-                <div class="publication-subblock">
-                    <span class="publication-label">Published During My Time at Dalhousie</span>
-                    <p class="publication-title">The Impact of International Institutions on Russia&rsquo;s Invasion of Ukraine Viewed Through a Rational Choice Institutionalist Perspective</p>
-                    <p class="publication-meta">The Podium &middot; Mar 14, 2024</p>
-                    <a href="https://sites.google.com/view/thepodium/home" target="_blank" rel="noopener noreferrer"
-                        class="btn-publication">Read on The Podium &rarr;</a>
-                </div>
-            </div>
-        </div>
-    </section>
-
-    <section id="skills" class="section reveal">
-        <div class="container">
-            <div class="section-header">
-                <h2 class="section-title">Skills &amp; Certifications</h2>
-            </div>
-
-            <div class="certifications-grid">
-                <div class="cert-card glass-card">
-                    <h3>DELF B1 &mdash; Dipl&ocirc;me d'&eacute;tudes en langue fran&ccedil;aise</h3>
-                    <div class="cert-issuer">France &Eacute;ducation international</div>
-                    <div class="cert-date">Issued Nov 2022 &middot; Credential ID 010902012001</div>
-                    <div class="cert-skills">
-                        <span class="skill-chip">French</span>
-                    </div>
-                </div>
-                <div class="cert-card glass-card">
-                    <h3>Email Marketing Professional Certificate</h3>
-                    <div class="cert-issuer">Intuit Mailchimp</div>
-                    <div class="cert-date">Issued Dec 2025</div>
-                    <div class="cert-skills">
-                        <span class="skill-chip">MailChimp</span>
-                        <span class="skill-chip">Marketing Strategy</span>
-                        <span class="skill-chip">Email Marketing</span>
-                    </div>
-                </div>
-                <div class="cert-card glass-card">
-                    <h3>Social Media Marketing Professional Certificate</h3>
-                    <div class="cert-issuer">Hootsuite</div>
-                    <div class="cert-date">Issued Oct 2025</div>
-                    <div class="cert-skills">
-                        <span class="skill-chip">Brand Storytelling</span>
-                        <span class="skill-chip">Content Marketing</span>
-                    </div>
+                    <article class="publication reveal" aria-labelledby="pub-title">
+                        <p class="eyebrow">Published during my time at Dalhousie</p>
+                        <h3 class="pub-title" id="pub-title">The Impact of International Institutions on Russia&rsquo;s Invasion of Ukraine Viewed Through a Rational Choice Institutionalist Perspective</h3>
+                        <p class="pub-meta">The Podium &middot; Mar 14, 2024</p>
+                        <a class="btn" href="https://sites.google.com/view/thepodium/home" target="_blank"
+                            rel="noopener noreferrer">Read on The Podium<span class="visually-hidden"> (opens in a new tab)</span>
+                            <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M4 12h15M13 6l6 6-6 6" /></svg>
+                        </a>
+                    </article>
                 </div>
             </div>
+        </section>
 
-            <div class="skills-groups">
-                <details class="skills-group">
-                    <summary class="skills-group-title">
-                        <span class="skills-group-name">Content &amp; Copy</span>
-                        <span class="skills-group-meta">
-                            <span class="skill-count">8</span>
-                            <span class="chevron-icon"></span>
-                        </span>
-                    </summary>
-                    <div class="skills-cloud">
-                        <span class="skill-pill">Copywriting</span>
-                        <span class="skill-pill">Copy Editing</span>
-                        <span class="skill-pill">Digital Copywriting</span>
-                        <span class="skill-pill">Script Writing</span>
-                        <span class="skill-pill">Writing</span>
-                        <span class="skill-pill">Academic Writing</span>
-                        <span class="skill-pill">Editing</span>
-                        <span class="skill-pill">Web Content Writing</span>
-                    </div>
-                </details>
-                <details class="skills-group">
-                    <summary class="skills-group-title">
-                        <span class="skills-group-name">Marketing &amp; Strategy</span>
-                        <span class="skills-group-meta">
-                            <span class="skill-count">8</span>
-                            <span class="chevron-icon"></span>
-                        </span>
-                    </summary>
-                    <div class="skills-cloud">
-                        <span class="skill-pill">Digital Marketing</span>
-                        <span class="skill-pill">Marketing Strategy</span>
-                        <span class="skill-pill">Content Marketing</span>
-                        <span class="skill-pill">Social Media Marketing</span>
-                        <span class="skill-pill">Social Media Communications</span>
-                        <span class="skill-pill">Strategic Communications</span>
-                        <span class="skill-pill">Brand Storytelling</span>
-                        <span class="skill-pill">Email Marketing</span>
-                    </div>
-                </details>
-                <details class="skills-group">
-                    <summary class="skills-group-title">
-                        <span class="skills-group-name">Design &amp; Creative Tools</span>
-                        <span class="skills-group-meta">
-                            <span class="skill-count">12</span>
-                            <span class="chevron-icon"></span>
-                        </span>
-                    </summary>
-                    <div class="skills-cloud">
-                        <span class="skill-pill">Adobe Illustrator</span>
-                        <span class="skill-pill">Adobe InDesign</span>
-                        <span class="skill-pill">Adobe Photoshop</span>
-                        <span class="skill-pill">Adobe Creative Suite</span>
-                        <span class="skill-pill">Affinity Photo</span>
-                        <span class="skill-pill">Affinity Designer</span>
-                        <span class="skill-pill">Graphic Design</span>
-                        <span class="skill-pill">Graphics</span>
-                        <span class="skill-pill">Canva</span>
-                        <span class="skill-pill">Digital Image Processing</span>
-                        <span class="skill-pill">Video</span>
-                        <span class="skill-pill">Web Design</span>
-                    </div>
-                </details>
-                <details class="skills-group">
-                    <summary class="skills-group-title">
-                        <span class="skills-group-name">Platforms &amp; Tools</span>
-                        <span class="skills-group-meta">
-                            <span class="skill-count">8</span>
-                            <span class="chevron-icon"></span>
-                        </span>
-                    </summary>
-                    <div class="skills-cloud">
-                        <span class="skill-pill">MailChimp</span>
-                        <span class="skill-pill">Hootsuite</span>
-                        <span class="skill-pill">HubSpot</span>
-                        <span class="skill-pill">Facebook for Business</span>
-                        <span class="skill-pill">Social Media</span>
-                        <span class="skill-pill">Google Sites</span>
-                        <span class="skill-pill">Microsoft Office</span>
-                        <span class="skill-pill">Microsoft Exchange</span>
-                    </div>
-                </details>
-                <details class="skills-group">
-                    <summary class="skills-group-title">
-                        <span class="skills-group-name">Research &amp; Analysis</span>
-                        <span class="skills-group-meta">
-                            <span class="skill-count">8</span>
-                            <span class="chevron-icon"></span>
-                        </span>
-                    </summary>
-                    <div class="skills-cloud">
-                        <span class="skill-pill">Qualitative Research</span>
-                        <span class="skill-pill">Research Skills</span>
-                        <span class="skill-pill">Academic Research</span>
-                        <span class="skill-pill">NVivo</span>
-                        <span class="skill-pill">Data Analysis</span>
-                        <span class="skill-pill">Statistics</span>
-                        <span class="skill-pill">Data Entry</span>
-                        <span class="skill-pill">Databases</span>
-                    </div>
-                </details>
-                <details class="skills-group">
-                    <summary class="skills-group-title">
-                        <span class="skills-group-name">Political &amp; Campaigns</span>
-                        <span class="skills-group-meta">
-                            <span class="skill-count">7</span>
-                            <span class="chevron-icon"></span>
-                        </span>
-                    </summary>
-                    <div class="skills-cloud">
-                        <span class="skill-pill">GOTV</span>
-                        <span class="skill-pill">Political Campaigns</span>
-                        <span class="skill-pill">Canvassing</span>
-                        <span class="skill-pill">Membership Sales</span>
-                        <span class="skill-pill">Internal Communications</span>
-                        <span class="skill-pill">Email Management</span>
-                        <span class="skill-pill">Digital Media</span>
-                    </div>
-                </details>
-                <details class="skills-group">
-                    <summary class="skills-group-title">
-                        <span class="skills-group-name">Communication &amp; Languages</span>
-                        <span class="skills-group-meta">
-                            <span class="skill-count">8</span>
-                            <span class="chevron-icon"></span>
-                        </span>
-                    </summary>
-                    <div class="skills-cloud">
-                        <span class="skill-pill">Communication</span>
-                        <span class="skill-pill">Public Speaking</span>
-                        <span class="skill-pill">French</span>
-                        <span class="skill-pill">English</span>
-                        <span class="skill-pill">Bilingualism</span>
-                        <span class="skill-pill">Leadership</span>
-                        <span class="skill-pill">Problem Solving</span>
-                        <span class="skill-pill">Presentation Skills</span>
-                    </div>
-                </details>
-            </div>
-        </div>
-    </section>
-
-    <section id="portfolio" class="section reveal">
-        <div class="container">
-            <div class="section-header">
-                <h2 class="section-title">Recent Creative Work</h2>
-            </div>
-            <div class="portfolio-grid-container">
-                <div class="portfolio-grid" id="portfolio-grid">
-                    <!-- Tiles are scanned from assets/ and injected here by script.js -->
+        <!-- ============ SKILLS & CERTIFICATIONS ============ -->
+        <section class="panel tone-ink" id="skills" aria-labelledby="skills-title">
+            <div class="inner">
+                <div class="panel-head reveal">
+                    <h2 id="skills-title">Skills &amp; Certifications</h2>
                 </div>
-                <button type="button" class="btn btn-primary portfolio-view-all" id="portfolio-view-all" hidden>
-                    View Full Portfolio
-                </button>
-            </div>
-        </div>
-    </section>
 
-    <script src="script.js"></script>
+                <ul class="certs">
+                    <li class="cert reveal">
+                        <p class="eyebrow">01 &middot; Issued Nov 2022</p>
+                        <h3>DELF B1 &mdash; Dipl&ocirc;me d&rsquo;&eacute;tudes en langue fran&ccedil;aise</h3>
+                        <p class="cert-issuer">France &Eacute;ducation international</p>
+                        <p class="cert-id">Credential ID 010902012001</p>
+                        <ul class="tags"><li>French</li></ul>
+                    </li>
+                    <li class="cert reveal">
+                        <p class="eyebrow">02 &middot; Issued Dec 2025</p>
+                        <h3>Email Marketing Professional Certificate</h3>
+                        <p class="cert-issuer">Intuit Mailchimp</p>
+                        <ul class="tags"><li>MailChimp</li><li>Marketing Strategy</li><li>Email Marketing</li></ul>
+                    </li>
+                    <li class="cert reveal">
+                        <p class="eyebrow">03 &middot; Issued Oct 2025</p>
+                        <h3>Social Media Marketing Professional Certificate</h3>
+                        <p class="cert-issuer">Hootsuite</p>
+                        <ul class="tags"><li>Brand Storytelling</li><li>Content Marketing</li></ul>
+                    </li>
+                </ul>
 
-    <section id="contact" class="section reveal">
-        <div class="container">
-            <div class="section-header">
-                <h2 class="section-title">Get In Touch</h2>
+                <div class="skill-groups">
+                    <details class="skill-group">
+                        <summary><span>Content &amp; Copy</span><span class="skill-meta"><span class="skill-count">08</span><span class="skill-toggle" aria-hidden="true"></span></span></summary>
+                        <ul class="tags">
+                            <li>Copywriting</li><li>Copy Editing</li><li>Digital Copywriting</li><li>Script Writing</li><li>Writing</li><li>Academic Writing</li><li>Editing</li><li>Web Content Writing</li>
+                        </ul>
+                    </details>
+                    <details class="skill-group">
+                        <summary><span>Marketing &amp; Strategy</span><span class="skill-meta"><span class="skill-count">08</span><span class="skill-toggle" aria-hidden="true"></span></span></summary>
+                        <ul class="tags">
+                            <li>Digital Marketing</li><li>Marketing Strategy</li><li>Content Marketing</li><li>Social Media Marketing</li><li>Social Media Communications</li><li>Strategic Communications</li><li>Brand Storytelling</li><li>Email Marketing</li>
+                        </ul>
+                    </details>
+                    <details class="skill-group">
+                        <summary><span>Design &amp; Creative Tools</span><span class="skill-meta"><span class="skill-count">12</span><span class="skill-toggle" aria-hidden="true"></span></span></summary>
+                        <ul class="tags">
+                            <li>Adobe Illustrator</li><li>Adobe InDesign</li><li>Adobe Photoshop</li><li>Adobe Creative Suite</li><li>Affinity Photo</li><li>Affinity Designer</li><li>Graphic Design</li><li>Graphics</li><li>Canva</li><li>Digital Image Processing</li><li>Video</li><li>Web Design</li>
+                        </ul>
+                    </details>
+                    <details class="skill-group">
+                        <summary><span>Platforms &amp; Tools</span><span class="skill-meta"><span class="skill-count">08</span><span class="skill-toggle" aria-hidden="true"></span></span></summary>
+                        <ul class="tags">
+                            <li>MailChimp</li><li>Hootsuite</li><li>HubSpot</li><li>Facebook for Business</li><li>Social Media</li><li>Google Sites</li><li>Microsoft Office</li><li>Microsoft Exchange</li>
+                        </ul>
+                    </details>
+                    <details class="skill-group">
+                        <summary><span>Research &amp; Analysis</span><span class="skill-meta"><span class="skill-count">08</span><span class="skill-toggle" aria-hidden="true"></span></span></summary>
+                        <ul class="tags">
+                            <li>Qualitative Research</li><li>Research Skills</li><li>Academic Research</li><li>NVivo</li><li>Data Analysis</li><li>Statistics</li><li>Data Entry</li><li>Databases</li>
+                        </ul>
+                    </details>
+                    <details class="skill-group">
+                        <summary><span>Political &amp; Campaigns</span><span class="skill-meta"><span class="skill-count">07</span><span class="skill-toggle" aria-hidden="true"></span></span></summary>
+                        <ul class="tags">
+                            <li>GOTV</li><li>Political Campaigns</li><li>Canvassing</li><li>Membership Sales</li><li>Internal Communications</li><li>Email Management</li><li>Digital Media</li>
+                        </ul>
+                    </details>
+                    <details class="skill-group">
+                        <summary><span>Communication &amp; Languages</span><span class="skill-meta"><span class="skill-count">08</span><span class="skill-toggle" aria-hidden="true"></span></span></summary>
+                        <ul class="tags">
+                            <li>Communication</li><li>Public Speaking</li><li>French</li><li>English</li><li>Bilingualism</li><li>Leadership</li><li>Problem Solving</li><li>Presentation Skills</li>
+                        </ul>
+                    </details>
+                </div>
             </div>
-            <div class="linkedin-card-wrapper">
-                <div class="linkedin-card glass-card">
-                    <div class="linkedin-header">
-                        <img src="assets/profile.jpg" alt="Evan Colclough" class="linkedin-pfp">
-                        <div class="linkedin-info">
-                            <span class="linkedin-name">Evan Colclough</span>
-                            <span class="linkedin-title">Digital Media Officer | Politics</span>
-                            <span class="linkedin-company">Dalhousie University</span>
+        </section>
+
+        <!-- ============ CONTACT ============ -->
+        <section class="panel tone-blue contact" id="contact" aria-labelledby="contact-title">
+            <div class="inner contact-grid">
+                <div class="contact-intro reveal">
+                    <h2 id="contact-title">Get In Touch</h2>
+                    <p class="contact-line">Digital Media Officer | Politics &middot; Dalhousie University</p>
+                    <a class="btn" href="https://www.linkedin.com/in/evan-colclough-8052a717b/" target="_blank"
+                        rel="noopener noreferrer">Contact me on LinkedIn<span class="visually-hidden"> (opens in a new tab)</span>
+                        <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M4 12h15M13 6l6 6-6 6" /></svg>
+                    </a>
+                </div>
+
+                <div class="contact-panel reveal">
+                    <!-- Submits to a Google Form (responses land in its linked Sheet). Each name="entry.NNN" is that question's ID.
+                         Without JavaScript the form still works: it posts to Google and opens the confirmation in a new tab. -->
+                    <form class="contact-form" id="contact-form" method="post" action="https://docs.google.com/forms/d/e/1FAIpQLScDoXLg76ydWGb28ge6enr_T95NBdeQGAqibyHP6Q3gqIW0JA/formResponse" target="_blank" aria-labelledby="form-title">
+                        <h3 id="form-title" class="form-title">Contact me</h3>
+                        <p class="form-note">Fields marked <span aria-hidden="true">*</span><span class="visually-hidden">required</span> are required.</p>
+
+                        <div class="field-row">
+                            <div class="field">
+                                <label for="f-first">First name <span aria-hidden="true">*</span></label>
+                                <input id="f-first" name="entry.2005620554" type="text" autocomplete="given-name" required data-error="e-first">
+                                <p class="error-msg" id="e-first">Please enter your first name.</p>
+                            </div>
+                            <div class="field">
+                                <label for="f-last">Last name <span aria-hidden="true">*</span></label>
+                                <input id="f-last" name="entry.1502490733" type="text" autocomplete="family-name" required data-error="e-last">
+                                <p class="error-msg" id="e-last">Please enter your last name.</p>
+                            </div>
                         </div>
-                        <div class="linkedin-logo-icon">
-                            <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24"
-                                fill="#0077b5">
-                                <path
-                                    d="M19 0h-14c-2.761 0-5 2.239-5 5v14c0 2.761 2.239 5 5 5h14c2.762 0 5-2.239 5-5v-14c0-2.761-2.238-5-5-5zm-11 19h-3v-11h3v11zm-1.5-12.268c-.966 0-1.75-.79-1.75-1.764s.784-1.764 1.75-1.764 1.75.79 1.75 1.764-.783 1.764-1.75 1.764zm13.5 12.268h-3v-5.604c0-3.368-4-3.113-4 0v5.604h-3v-11h3v1.765c1.396-2.586 7-2.777 7 2.476v6.759z" />
-                            </svg>
+
+                        <div class="field">
+                            <label for="f-email">Email <span aria-hidden="true">*</span></label>
+                            <input id="f-email" name="entry.1045781291" type="email" autocomplete="email" required
+                                pattern="[^@\s]+@[^@\s]+\.[^@\s]+" data-error="e-email">
+                            <p class="error-msg" id="e-email">Please enter a valid email address, like name@example.com.</p>
                         </div>
-                    </div>
-                    <div class="linkedin-actions">
-                        <a href="https://www.linkedin.com/in/evan-colclough-8052a717b/" target="_blank"
-                            rel="noopener noreferrer" class="btn btn-linkedin">Contact me on LinkedIn</a>
+
+                        <div class="field">
+                            <label for="f-phone">Phone number <span aria-hidden="true">*</span></label>
+                            <input id="f-phone" name="entry.1366714214" type="tel" inputmode="tel" autocomplete="tel" required data-error="e-phone">
+                            <p class="error-msg" id="e-phone">Please enter a phone number.</p>
+                        </div>
+
+                        <div class="field">
+                            <label for="f-company">Company <span class="opt">(optional)</span></label>
+                            <input id="f-company" name="entry.839337160" type="text" autocomplete="organization">
+                        </div>
+
+                        <!-- Spam trap: people never see or fill this; many bots do. It is never sent to Google. -->
+                        <div class="trap" aria-hidden="true">
+                            <label>Leave this field empty <input type="text" name="website" tabindex="-1" autocomplete="off"></label>
+                        </div>
+
+                        <div class="form-actions">
+                            <button class="btn" type="submit">Submit
+                                <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M4 12h15M13 6l6 6-6 6" /></svg>
+                            </button>
+                        </div>
+                        <p class="form-status" id="form-status" role="status"></p>
+                        <p class="form-privacy">Your details are saved in a Google Form and used only to reply to you.</p>
+                    </form>
+
+                    <div class="form-success" id="form-success" tabindex="-1" hidden>
+                        <h3>Thanks &mdash; message sent.</h3>
+                        <p>I&rsquo;ll be in touch soon.</p>
                     </div>
                 </div>
             </div>
-        </div>
-    </section>
+        </section>
+    </main>
 
-    <footer class="footer">
-        <div class="container">
-            <p>&copy; 2026 Evan Colclough. All rights reserved.</p>
-        </div>
+    <footer class="site-footer">
+        <p>&copy; 2026 Evan Colclough. All rights reserved.</p>
+        <a href="#top">Back to top</a>
     </footer>
-    <!-- Image Lightbox for Full Screen View -->
-    <div id="lightbox" class="lightbox" role="dialog" aria-modal="true">
-        <button class="lightbox-close" id="lightbox-close" aria-label="Close full screen">&times;</button>
-        <button class="lightbox-nav lightbox-prev" id="lightbox-prev" aria-label="Previous piece">&lsaquo;</button>
-        <img src="" alt="" class="lightbox-content" id="lightbox-img">
-        <button class="lightbox-nav lightbox-next" id="lightbox-next" aria-label="Next piece">&rsaquo;</button>
-        <div class="lightbox-caption" id="lightbox-caption"></div>
-    </div>
 
+    <!-- Portfolio viewer: a native modal dialog (focus handling, Esc, inert page and focus return come from the browser) -->
+    <dialog class="lightbox" id="lightbox" aria-label="Portfolio viewer" closedby="any">
+        <form method="dialog" class="lb-close-form">
+            <button class="lb-close" aria-label="Close viewer" autofocus>
+                <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" d="M5 5l14 14M19 5L5 19" /></svg>
+            </button>
+        </form>
+        <button type="button" class="lb-nav lb-prev" id="lb-prev" aria-label="Previous piece">
+            <svg viewBox="0 0 24 24" width="30" height="30" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M15 5l-7 7 7 7" /></svg>
+        </button>
+        <figure class="lb-figure">
+            <img id="lb-img" src="" alt="">
+            <figcaption id="lb-caption" aria-live="polite"></figcaption>
+        </figure>
+        <button type="button" class="lb-nav lb-next" id="lb-next" aria-label="Next piece">
+            <svg viewBox="0 0 24 24" width="30" height="30" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7" /></svg>
+        </button>
+    </dialog>
 </body>
 
 </html>
