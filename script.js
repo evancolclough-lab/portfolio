@@ -200,7 +200,7 @@ async function initPortfolio() {
     }
 }
 
-initPortfolio();
+const portfolioReady = initPortfolio();
 
 /* ---------------------------------------------------------------------------
    Theme: system by default; the toggle pins light or dark and can return to system.
@@ -400,4 +400,42 @@ initPortfolio();
             clearTimeout(timeout);
         }
     });
+})();
+
+/* ---------------------------------------------------------------------------
+   Clean URLs: in-page links scroll to their section without adding "#section" to the address bar.
+   Focus still moves to the section (keyboard and screen-reader users land where they jumped), and
+   the links keep working as ordinary #anchors if JavaScript is off.
+   --------------------------------------------------------------------------- */
+(() => {
+    const clean = () => {
+        if (location.hash) history.replaceState(null, '', location.pathname + location.search);
+    };
+
+    document.addEventListener('click', (event) => {
+        if (event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+        const link = event.target.closest('a[href^="#"]');
+        if (!link) return;
+        const id = decodeURIComponent(link.getAttribute('href').slice(1));
+        const target = id ? document.getElementById(id) : null;
+        if (!target) return;
+
+        event.preventDefault();
+        target.scrollIntoView();   // honours CSS scroll-behavior (smooth unless the visitor prefers reduced motion) and scroll-margin
+        if (!target.hasAttribute('tabindex')) target.setAttribute('tabindex', '-1');
+        target.focus({ preventScroll: true });
+        clean();
+    });
+
+    // Arrived via a link that already had a #hash (an old bookmark, a shared link): keep the scroll, drop the hash.
+    // The portfolio grid is built by script after the browser's first jump, which shifts the page down.
+    // Once the page has loaded and the grid exists, re-align to the target once, then drop the hash.
+    if (location.hash.length > 1) {
+        const loaded = document.readyState === 'complete' ? Promise.resolve() : new Promise((r) => addEventListener('load', r, { once: true }));
+        Promise.all([loaded, portfolioReady.catch(() => {})]).then(() => {
+            const target = document.getElementById(decodeURIComponent(location.hash.slice(1)));
+            if (target) target.scrollIntoView({ behavior: 'instant' });
+            clean();
+        });
+    }
 })();

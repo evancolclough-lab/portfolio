@@ -1277,3 +1277,8 @@ a {
         grid-template-columns: 1fr;
     }
 }
+
+/* Sections receive focus when a nav link jumps to them (so keyboard/screen-reader users land there); no ring around a whole section. */
+[tabindex="-1"]:focus {
+    outline: none;
+}
